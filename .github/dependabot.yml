@@ -1,0 +1,33 @@
+# Dependabot [SEC-SEMGREP-CADENCE]: monthly grouped base-image and Actions updates, so outdated
+# images (Semgrep node-brotli / unpinned nginx findings) get a PR without waiting for the next scan.
+# Major versions are ignored: move those on purpose after a test build. PRs target main.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories:
+      - "/infra/compose"
+      - "/infra/sandboxes/computer"
+      - "/infra/sandboxes/desktop"
+      - "/infra/sandboxes/supervisor"
+    schedule:
+      interval: monthly
+    target-branch: main
+    open-pull-requests-limit: 2
+    groups:
+      docker-base-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    target-branch: main
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
