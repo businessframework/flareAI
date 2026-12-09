@@ -101,6 +101,15 @@ describe("noVNC proxy authorization", () => {
     expect(resolveNovncTarget(view.replace("/view/", "/control/"), "secret", 1_000)).toBeNull();
   });
 
+  it("refuses a remote token whose GCM tag is cut short [SEC-SEMGREP-FIX-RULES]", () => {
+    // remotePath() seals with Node's default 16-byte tag, i.e. tokens minted before the tag
+    // length was pinned; those keep opening (test above). A token cut inside the tag must not.
+    const view = remotePath(2_000, "secret", "https://box.example/vnc.html");
+    const token = view.split("/")[4]!.split(".")[1]!;
+    const cut = Buffer.from(token, "base64url").subarray(0, 12 + 4).toString("base64url");
+    expect(resolveNovncTarget(view.replace(token, cut), "secret", 1_000)).toBeNull();
+  });
+
   it("does not forward application credentials", () => {
     expect(
       safeProxyHeaders({

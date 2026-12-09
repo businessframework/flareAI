@@ -10,6 +10,7 @@ const SENSITIVE_FORWARD_HEADERS = new Set([
 ]);
 const SENSITIVE_RESPONSE_HEADERS = new Set(["clear-site-data", "set-cookie", "set-cookie2"]);
 const SCREEN_PROXY_CIPHER = "aes-256-gcm";
+const SCREEN_PROXY_TAG_LENGTH = 16;
 
 export function resolveNovncTarget(url: string | undefined, secret: string, now = Date.now()) {
   const match = url?.match(
@@ -90,13 +91,18 @@ function openScreenTarget(
   try {
     const sealed = Buffer.from(token, "base64url");
     if (sealed.length <= 28) return null;
+    // iv (12) | tag (16, pinned) | ciphertext. The length check above already keeps the tag at
+    // 16 bytes; authTagLength makes the decipher itself refuse any other length.
+    const tag = sealed.subarray(12, 28);
+    if (tag.length !== SCREEN_PROXY_TAG_LENGTH) return null;
     const decipher = createDecipheriv(
       SCREEN_PROXY_CIPHER,
       createHash("sha256").update(secret).digest(),
       sealed.subarray(0, 12),
+      { authTagLength: SCREEN_PROXY_TAG_LENGTH },
     );
     decipher.setAAD(Buffer.from(`${policy}:${expiresAt}`));
-    decipher.setAuthTag(sealed.subarray(12, 28));
+    decipher.setAuthTag(tag);
     const target = new URL(
       Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString("utf8"),
     );
