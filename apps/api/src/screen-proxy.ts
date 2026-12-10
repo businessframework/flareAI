@@ -47,7 +47,9 @@ function sealScreenTarget(
   expiresAt: number,
 ) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv(SCREEN_PROXY_CIPHER, screenProxyKey(secret), iv);
+  const cipher = createCipheriv(SCREEN_PROXY_CIPHER, screenProxyKey(secret), iv, {
+    authTagLength: 16,
+  });
   cipher.setAAD(Buffer.from(`${policy}:${expiresAt}`));
   const ciphertext = Buffer.concat([cipher.update(url, "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
