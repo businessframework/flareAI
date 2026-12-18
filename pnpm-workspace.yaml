@@ -2,3 +2,9 @@ packages:
   - "apps/*"
   - "packages/*"
   - "infra/sandboxes/supervisor"
+
+# [SEMGREP-2026-12] Supply-chain settings. pnpm reads these from 10.16 (minimumReleaseAge, in minutes),
+# 10.21 (trustPolicy) and 10.26 (blockExoticSubdeps); the pinned pnpm 9 ignores them until the upgrade.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
